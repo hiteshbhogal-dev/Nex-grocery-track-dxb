@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basket DXB — Dubai Grocery Price Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #1a9e6e;
+    --green-light: #e8f7f1;
+    --green-mid: #0f7a54;
+    --green-dark: #0a5239;
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #a0a09a;
+    --border: rgba(26,26,24,0.09);
+    --border2: rgba(26,26,24,0.16);
+    --red: #e8443a;
+    --amber: #d97706;
+    --blue: #2563eb;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-pill: 100px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── TOP NAV ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+  }
+  .nav-tab {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.18s ease;
+  }
+  .nav-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .last-updated {
+    font-size: 0.72rem;
+    color: var(--text3);
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  .page.active { display: block; }
+
+  /* ── HOME PAGE ── */
+  .home-hero {
+    background: var(--green-dark);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    overflow: hidden;
+    position: relative;
+  }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .home-hero::after {
+    content: '';
+    position: absolute;
+    right: 40px; bottom: -50px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .hero-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 6px;
+  }
+  .hero-store {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .hero-sub {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.6);
+    margin-top: 6px;
+  }
+  .hero-badge {
+    background: var(--green);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    text-align: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+  .hero-pct-label {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.7);
+    margin-top: 2px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--text);
+  }
+  .section-hint {
+    font-size: 0.72rem;
+    color: var(--text3);
+  }
+
+  .rank-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .rank-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .rank-card.winner {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+  .rank-num {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .rank-card.winner .rank-num { color: var(--green-mid); }
+  .rank-store-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .rank-card.winner .rank-store-name { color: var(--green-dark); }
+  .rank-avg {
+    font-size: 0.75rem;
+    color: var(--text2);
+    margin-bottom: 10px;
+  }
+  .rank-card.winner .rank-avg { color: var(--green-mid); }
+  .rank-bar-bg {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .rank-bar-fill {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--text3);
+    transition: width 0.6s ease;
+  }
+  .rank-card.winner .rank-bar-fill { background: var(--green); }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--text2);
+  }
+  .leg-sq {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .ins-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .ins-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .ins-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .ins-sub {
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+  .ins-val.green { color: var(--green); }
+  .ins-val.red { color: var(--red); }
+  .ins-val.amber { color: var(--amber); }
+
+  .movers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .mover-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mover-info {}
+  .mover-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .mover-store {
+    font-size: 0.72rem;
+    color: var(--text3);
+  }
+  .mover-change {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .mover-change.up { color: var(--red); }
+  .mover-change.down { color: var(--green); }
+
+  .cta-btn {
+    display: block;
+    width: 100%;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 15px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .cta-btn:hover { background: var(--green-dark); }
+
+  /* ── PRICE CHECKER PAGE ── */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .search-input {
+    flex: 1;
+    height: 46px;
+    border: 1.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 0 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--green); }
+  .search-btn {
+    height: 46px;
+    padding: 0 22px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-btn:hover { background: var(--green-mid); }
+
+  .cat-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .cat-btn {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 5px 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cat-btn.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .sort-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .sort-label {
+    font-size: 0.75rem;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+  .sort-select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+  }
+  .result-count {
+    font-size: 0.75rem;
+    color: var(--text3);
+    margin-left: auto;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+  }
+  .result-card:hover { border-color: var(--border2); }
+  .result-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    gap: 10px;
+  }
+  .result-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .result-unit {
+    font-size: 0.75rem;
+    color: var(--text3);
+  }
+  .best-pill {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .price-list { margin-bottom: 1rem; }
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .pr-store {
+    font-size: 0.78rem;
+    color: var(--text2);
+    width: 82px;
+    flex-shrink: 0;
+  }
+  .pr-store.best { font-weight: 600; color: var(--green-dark); }
+  .pr-bar-wrap {
+    flex: 1;
+    height: 7px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pr-bar {
+    height: 7px;
+    border-radius: 4px;
+    background: var(--border2);
+    transition: width 0.5s ease;
+  }
+  .pr-bar.best { background: var(--green); }
+  .pr-price {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+    width: 68px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .pr-price.best { color: var(--green-dark); font-weight: 700; }
+  .pr-diff {
+    font-size: 0.7rem;
+    color: var(--text3);
+    width: 46px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .pr-diff.pos { color: var(--red); }
+
+  .save-strip {
+    background: var(--green-light);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    color: var(--green-dark);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .save-strip strong { font-weight: 700; }
+
+  .trend-section {}
+  .trend-heading {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .trend-days {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .trend-day {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    text-align: center;
+  }
+  .td-date {
+    font-size: 0.68rem;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .td-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .td-store {
+    font-size: 0.68rem;
+    color: var(--green-mid);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text3);
+    font-size: 0.9rem;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .rank-grid { grid-template-columns: 1fr 1fr; }
+    .insights-grid { grid-template-columns: 1fr 1fr; }
+    .movers-grid { grid-template-columns: 1fr; }
+    .hero-store { font-size: 1.25rem; }
+    .hero-pct { font-size: 1.6rem; }
+  }
+  @media (max-width: 420px) {
+    .rank-grid { grid-template-columns: 1fr 1fr; }
+    .insights-grid { grid-template-columns: 1fr; }
+    .nav-tab { padding: 6px 11px; font-size: 0.75rem; }
+    .pr-diff { display: none; }
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .page.active > * {
+    animation: fadeUp 0.3s ease both;
+  }
+  .page.active > *:nth-child(2) { animation-delay: 0.04s; }
+  .page.active > *:nth-child(3) { animation-delay: 0.08s; }
+  .page.active > *:nth-child(4) { animation-delay: 0.12s; }
+  .page.active > *:nth-child(5) { animation-delay: 0.16s; }
+  .page.active > *:nth-child(6) { animation-delay: 0.20s; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAR -->
+<div class="topbar">
+  <div class="logo">
+    <span class="logo-dot"></span>
+    Basket DXB
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home', this)">Home</button>
+    <button class="nav-tab" onclick="showPage('checker', this)">Price checker</button>
+  </div>
+  <div class="last-updated">Updated today</div>
+</div>
+
+<!-- ════ HOME PAGE ════ -->
+<div id="homePage" class="page active">
+
+  <div class="home-hero">
+    <div>
+      <div class="hero-label">Cheapest store — last 3 days</div>
+      <div class="hero-store">LuLu Hypermarket</div>
+      <div class="hero-sub">Cheapest on 18 of 22 tracked items this week</div>
+    </div>
+    <div class="hero-badge">
+      <div class="hero-pct">12%</div>
+      <div class="hero-pct-label">avg cheaper</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Store rankings</div>
+    <div class="section-hint">Avg basket · 22 items</div>
+  </div>
+  <div class="rank-grid">
+    <div class="rank-card winner">
+      <div class="rank-num">1st place</div>
+      <div class="rank-store-name">LuLu</div>
+      <div class="rank-avg">AED 168 avg</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="rank-card">
+      <div class="rank-num">2nd place</div>
+      <div class="rank-store-name">Noon</div>
+      <div class="rank-avg">AED 187 avg</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:82%"></div></div>
+    </div>
+    <div class="rank-card">
+      <div class="rank-num">3rd place</div>
+      <div class="rank-store-name">Carrefour</div>
+      <div class="rank-avg">AED 196 avg</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:72%"></div></div>
+    </div>
+    <div class="rank-card">
+      <div class="rank-num">4th place</div>
+      <div class="rank-store-name">Spinneys</div>
+      <div class="rank-avg">AED 224 avg</div>
+      <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:52%"></div></div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">3-day basket price trend</div>
+    <div class="section-hint">21–23 Mar 2026</div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-legend">
+      <span class="leg"><span class="leg-sq" style="background:#1a9e6e;"></span>LuLu</span>
+      <span class="leg"><span class="leg-sq" style="background:#2563eb;"></span>Noon</span>
+      <span class="leg"><span class="leg-sq" style="background:#6b6b65;"></span>Carrefour</span>
+      <span class="leg"><span class="leg-sq" style="background:#c0bdb4;"></span>Spinneys</span>
+    </div>
+    <div style="position:relative;width:100%;height:200px;">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Today's insights</div>
+  </div>
+  <div class="insights-grid">
+    <div class="ins-card">
+      <div class="ins-label">Biggest price drop</div>
+      <div class="ins-val green">−8%</div>
+      <div class="ins-sub">Chicken breast · LuLu</div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-label">Price rise alert</div>
+      <div class="ins-val red">+5%</div>
+      <div class="ins-sub">Eggs · Carrefour</div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-label">Best deal today</div>
+      <div class="ins-val amber">Rice</div>
+      <div class="ins-sub">AED 38.50 · LuLu</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Price movers</div>
+    <div class="section-hint">vs yesterday</div>
+  </div>
+  <div class="movers-grid">
+    <div class="mover-card">
+      <div class="mover-info">
+        <div class="mover-name">Chicken breast</div>
+        <div class="mover-store">LuLu · 1kg</div>
+      </div>
+      <div class="mover-change down">↓ AED 2.25</div>
+    </div>
+    <div class="mover-card">
+      <div class="mover-info">
+        <div class="mover-name">Free range eggs</div>
+        <div class="mover-store">Carrefour · 12 pack</div>
+      </div>
+      <div class="mover-change up">↑ AED 0.75</div>
+    </div>
+    <div class="mover-card">
+      <div class="mover-info">
+        <div class="mover-name">Basmati rice</div>
+        <div class="mover-store">LuLu · 5kg</div>
+      </div>
+      <div class="mover-change down">↓ AED 1.50</div>
+    </div>
+    <div class="mover-card">
+      <div class="mover-info">
+        <div class="mover-name">Olive oil</div>
+        <div class="mover-store">Noon · 500ml</div>
+      </div>
+      <div class="mover-change up">↑ AED 0.50</div>
+    </div>
+  </div>
+
+  <button class="cta-btn" onclick="showPage('checker', document.querySelectorAll('.nav-tab')[1])">
+    Check a specific item price →
+  </button>
+</div>
+
+<!-- ════ PRICE CHECKER PAGE ════ -->
+<div id="checkerPage" class="page">
+  <div class="search-bar">
+    <input class="search-input" id="searchInput" type="text" placeholder="Search milk, chicken, rice, avocado..." oninput="renderResults()" />
+    <button class="search-btn" onclick="renderResults()">Search</button>
+  </div>
+
+  <div class="cat-row" id="catRow"></div>
+
+  <div class="sort-row">
+    <span class="sort-label">Sort by</span>
+    <select class="sort-select" id="sortBy" onchange="renderResults()">
+      <option value="name">Name A–Z</option>
+      <option value="cheapest">Cheapest first</option>
+      <option value="savings">Biggest savings</option>
+      <option value="pricedrop">Biggest price drop</option>
+    </select>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <div id="resultList"></div>
+</div>
+
+<script>
+const STORES = ['LuLu','Noon','Carrefour','Spinneys'];
+const STORE_COLORS = { LuLu:'#1a9e6e', Noon:'#2563eb', Carrefour:'#6b6b65', Spinneys:'#c0bdb4' };
+const DAYS = ['21 Mar','22 Mar','23 Mar'];
+
+const products = [
+  {id:1,name:"Full cream milk",unit:"1L",cat:"dairy",prices:{LuLu:3.95,Noon:4.10,Carrefour:4.25,Spinneys:4.75},history:[{LuLu:4.10,Noon:4.25,Carrefour:4.40,Spinneys:4.90},{LuLu:4.00,Noon:4.15,Carrefour:4.30,Spinneys:4.80},{LuLu:3.95,Noon:4.10,Carrefour:4.25,Spinneys:4.75}]},
+  {id:2,name:"Free range eggs",unit:"12 pack",cat:"dairy",prices:{LuLu:13.25,Noon:13.75,Carrefour:14.50,Spinneys:16.00},history:[{LuLu:13.00,Noon:13.50,Carrefour:13.75,Spinneys:15.50},{LuLu:13.10,Noon:13.60,Carrefour:14.25,Spinneys:15.75},{LuLu:13.25,Noon:13.75,Carrefour:14.50,Spinneys:16.00}]},
+  {id:3,name:"Greek yoghurt",unit:"400g",cat:"dairy",prices:{LuLu:8.50,Noon:8.75,Carrefour:9.25,Spinneys:10.75},history:[{LuLu:8.75,Noon:9.00,Carrefour:9.50,Spinneys:11.00},{LuLu:8.60,Noon:8.85,Carrefour:9.35,Spinneys:10.85},{LuLu:8.50,Noon:8.75,Carrefour:9.25,Spinneys:10.75}]},
+  {id:4,name:"Labneh",unit:"500g",cat:"dairy",prices:{LuLu:8.25,Noon:8.75,Carrefour:9.00,Spinneys:10.50},history:[{LuLu:8.50,Noon:9.00,Carrefour:9.25,Spinneys:10.75},{LuLu:8.25,Noon:8.75,Carrefour:9.00,Spinneys:10.50},{LuLu:8.25,Noon:8.75,Carrefour:9.00,Spinneys:10.50}]},
+  {id:5,name:"Chicken breast",unit:"1kg",cat:"meat",prices:{LuLu:25.50,Noon:26.75,Carrefour:28.00,Spinneys:32.00},history:[{LuLu:27.75,Noon:28.50,Carrefour:30.00,Spinneys:34.00},{LuLu:26.50,Noon:27.50,Carrefour:29.00,Spinneys:33.00},{LuLu:25.50,Noon:26.75,Carrefour:28.00,Spinneys:32.00}]},
+  {id:6,name:"Minced beef",unit:"500g",cat:"meat",prices:{LuLu:18.50,Noon:19.25,Carrefour:20.00,Spinneys:24.00},history:[{LuLu:19.00,Noon:19.75,Carrefour:20.50,Spinneys:24.50},{LuLu:18.75,Noon:19.50,Carrefour:20.25,Spinneys:24.25},{LuLu:18.50,Noon:19.25,Carrefour:20.00,Spinneys:24.00}]},
+  {id:7,name:"Salmon fillet",unit:"500g",cat:"meat",prices:{LuLu:36.00,Noon:37.50,Carrefour:39.00,Spinneys:45.00},history:[{LuLu:37.50,Noon:39.00,Carrefour:40.50,Spinneys:46.50},{LuLu:36.75,Noon:38.25,Carrefour:39.75,Spinneys:45.75},{LuLu:36.00,Noon:37.50,Carrefour:39.00,Spinneys:45.00}]},
+  {id:8,name:"Basmati rice",unit:"5kg",cat:"pantry",prices:{LuLu:38.50,Noon:40.00,Carrefour:42.00,Spinneys:48.00},history:[{LuLu:40.00,Noon:41.50,Carrefour:43.50,Spinneys:49.50},{LuLu:39.25,Noon:40.75,Carrefour:42.75,Spinneys:48.75},{LuLu:38.50,Noon:40.00,Carrefour:42.00,Spinneys:48.00}]},
+  {id:9,name:"Olive oil",unit:"500ml",cat:"pantry",prices:{LuLu:29.50,Noon:30.00,Carrefour:32.00,Spinneys:38.00},history:[{LuLu:30.00,Noon:30.75,Carrefour:33.00,Spinneys:39.00},{LuLu:29.75,Noon:30.25,Carrefour:32.50,Spinneys:38.50},{LuLu:29.50,Noon:30.00,Carrefour:32.00,Spinneys:38.00}]},
+  {id:10,name:"Pasta",unit:"500g",cat:"pantry",prices:{LuLu:4.75,Noon:5.00,Carrefour:5.25,Spinneys:6.50},history:[{LuLu:5.00,Noon:5.25,Carrefour:5.50,Spinneys:6.75},{LuLu:4.85,Noon:5.10,Carrefour:5.35,Spinneys:6.60},{LuLu:4.75,Noon:5.00,Carrefour:5.25,Spinneys:6.50}]},
+  {id:11,name:"Canned tuna",unit:"185g",cat:"pantry",prices:{LuLu:6.75,Noon:7.00,Carrefour:7.50,Spinneys:8.50},history:[{LuLu:7.00,Noon:7.25,Carrefour:7.75,Spinneys:8.75},{LuLu:6.85,Noon:7.10,Carrefour:7.60,Spinneys:8.60},{LuLu:6.75,Noon:7.00,Carrefour:7.50,Spinneys:8.50}]},
+  {id:12,name:"Brown bread",unit:"600g",cat:"bakery",prices:{LuLu:4.95,Noon:5.20,Carrefour:5.50,Spinneys:6.25},history:[{LuLu:5.10,Noon:5.35,Carrefour:5.65,Spinneys:6.40},{LuLu:5.00,Noon:5.25,Carrefour:5.55,Spinneys:6.30},{LuLu:4.95,Noon:5.20,Carrefour:5.50,Spinneys:6.25}]},
+  {id:13,name:"Sourdough loaf",unit:"400g",cat:"bakery",prices:{LuLu:10.50,Noon:11.25,Carrefour:12.00,Spinneys:14.50},history:[{LuLu:11.00,Noon:11.75,Carrefour:12.50,Spinneys:15.00},{LuLu:10.75,Noon:11.50,Carrefour:12.25,Spinneys:14.75},{LuLu:10.50,Noon:11.25,Carrefour:12.00,Spinneys:14.50}]},
+  {id:14,name:"Banana",unit:"1kg",cat:"produce",prices:{LuLu:3.25,Noon:3.50,Carrefour:3.75,Spinneys:4.50},history:[{LuLu:3.50,Noon:3.75,Carrefour:4.00,Spinneys:4.75},{LuLu:3.25,Noon:3.50,Carrefour:3.75,Spinneys:4.50},{LuLu:3.25,Noon:3.50,Carrefour:3.75,Spinneys:4.50}]},
+  {id:15,name:"Tomatoes",unit:"500g",cat:"produce",prices:{LuLu:3.50,Noon:3.75,Carrefour:4.00,Spinneys:5.25},history:[{LuLu:3.75,Noon:4.00,Carrefour:4.25,Spinneys:5.50},{LuLu:3.60,Noon:3.85,Carrefour:4.10,Spinneys:5.35},{LuLu:3.50,Noon:3.75,Carrefour:4.00,Spinneys:5.25}]},
+  {id:16,name:"Avocado",unit:"2 pack",cat:"produce",prices:{LuLu:7.75,Noon:8.00,Carrefour:8.50,Spinneys:10.00},history:[{LuLu:8.25,Noon:8.50,Carrefour:9.00,Spinneys:10.50},{LuLu:8.00,Noon:8.25,Carrefour:8.75,Spinneys:10.25},{LuLu:7.75,Noon:8.00,Carrefour:8.50,Spinneys:10.00}]},
+  {id:17,name:"Cucumber",unit:"3 pack",cat:"produce",prices:{LuLu:2.75,Noon:3.00,Carrefour:3.25,Spinneys:4.00},history:[{LuLu:3.00,Noon:3.25,Carrefour:3.50,Spinneys:4.25},{LuLu:2.85,Noon:3.10,Carrefour:3.35,Spinneys:4.10},{LuLu:2.75,Noon:3.00,Carrefour:3.25,Spinneys:4.00}]},
+  {id:18,name:"Orange juice",unit:"1L",cat:"beverages",prices:{LuLu:8.50,Noon:9.00,Carrefour:9.75,Spinneys:11.50},history:[{LuLu:8.75,Noon:9.25,Carrefour:10.00,Spinneys:11.75},{LuLu:8.60,Noon:9.10,Carrefour:9.85,Spinneys:11.60},{LuLu:8.50,Noon:9.00,Carrefour:9.75,Spinneys:11.50}]},
+  {id:19,name:"Almond milk",unit:"1L",cat:"beverages",prices:{LuLu:13.00,Noon:13.50,Carrefour:14.50,Spinneys:16.75},history:[{LuLu:13.50,Noon:14.00,Carrefour:15.00,Spinneys:17.25},{LuLu:13.25,Noon:13.75,Carrefour:14.75,Spinneys:17.00},{LuLu:13.00,Noon:13.50,Carrefour:14.50,Spinneys:16.75}]},
+  {id:20,name:"Sparkling water",unit:"1.5L",cat:"beverages",prices:{LuLu:3.00,Noon:3.25,Carrefour:3.50,Spinneys:4.25},history:[{LuLu:3.25,Noon:3.50,Carrefour:3.75,Spinneys:4.50},{LuLu:3.10,Noon:3.35,Carrefour:3.60,Spinneys:4.35},{LuLu:3.00,Noon:3.25,Carrefour:3.50,Spinneys:4.25}]},
+  {id:21,name:"Mixed nuts",unit:"200g",cat:"snacks",prices:{LuLu:16.75,Noon:17.50,Carrefour:18.50,Spinneys:22.00},history:[{LuLu:17.25,Noon:18.00,Carrefour:19.00,Spinneys:22.50},{LuLu:17.00,Noon:17.75,Carrefour:18.75,Spinneys:22.25},{LuLu:16.75,Noon:17.50,Carrefour:18.50,Spinneys:22.00}]},
+  {id:22,name:"Dark chocolate",unit:"100g",cat:"snacks",prices:{LuLu:7.25,Noon:7.75,Carrefour:8.00,Spinneys:9.50},history:[{LuLu:7.50,Noon:8.00,Carrefour:8.25,Spinneys:9.75},{LuLu:7.35,Noon:7.85,Carrefour:8.10,Spinneys:9.60},{LuLu:7.25,Noon:7.75,Carrefour:8.00,Spinneys:9.50}]},
+];
+
+const CATS = ['all','dairy','meat','produce','pantry','bakery','beverages','snacks'];
+let currentCat = 'all';
+
+function cheapest(prices) {
+  return Object.entries(prices).sort((a,b)=>a[1]-b[1])[0];
+}
+function maxPrice(prices) {
+  return Math.max(...Object.values(prices));
+}
+function priceDrop(p) {
+  const today = cheapest(p.prices)[1];
+  const twoDaysAgo = cheapest(p.history[0])[1];
+  return twoDaysAgo - today;
+}
+
+function showPage(page, el) {
+  document.getElementById('homePage').classList.toggle('active', page==='home');
+  document.getElementById('checkerPage').classList.toggle('active', page==='checker');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(page==='checker') renderResults();
+}
+
+function buildCatRow() {
+  document.getElementById('catRow').innerHTML = CATS.map(c=>`
+    <button class="cat-btn ${c==='all'?'active':''}" onclick="setCat('${c}',this)">
+      ${c.charAt(0).toUpperCase()+c.slice(1)}
+    </button>`).join('');
+}
+
+function setCat(c, el) {
+  currentCat = c;
+  document.querySelectorAll('.cat-btn').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  renderResults();
+}
+
+function renderResults() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const sort = document.getElementById('sortBy').value;
+  let list = currentCat==='all' ? [...products] : products.filter(p=>p.cat===currentCat);
+  if(q) list = list.filter(p=>p.name.toLowerCase().includes(q));
+
+  if(sort==='cheapest') list.sort((a,b)=>cheapest(a.prices)[1]-cheapest(b.prices)[1]);
+  else if(sort==='savings') list.sort((a,b)=>(maxPrice(b.prices)-cheapest(b.prices)[1])-(maxPrice(a.prices)-cheapest(a.prices)[1]));
+  else if(sort==='pricedrop') list.sort((a,b)=>priceDrop(b)-priceDrop(a));
+  else list.sort((a,b)=>a.name.localeCompare(b.name));
+
+  document.getElementById('resultCount').textContent = list.length + ' item' + (list.length!==1?'s':'');
+  const el = document.getElementById('resultList');
+
+  if(!list.length) {
+    el.innerHTML = '<div class="no-results">No items found. Try a different search or category.</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(p=>{
+    const sorted = Object.entries(p.prices).sort((a,b)=>a[1]-b[1]);
+    const [bestStore, bestPrice] = sorted[0];
+    const worstPrice = sorted[sorted.length-1][1];
+    const worstStore = sorted[sorted.length-1][0];
+    const saving = (worstPrice - bestPrice).toFixed(2);
+    const maxP = worstPrice;
+
+    const bars = sorted.map(([store, price])=>{
+      const w = Math.round((price/maxP)*100);
+      const isBest = store===bestStore;
+      const diff = price - bestPrice;
+      return `<div class="price-row">
+        <span class="pr-store ${isBest?'best':''}">${store}</span>
+        <div class="pr-bar-wrap"><div class="pr-bar ${isBest?'best':''}" style="width:${w}%"></div></div>
+        <span class="pr-price ${isBest?'best':''}">AED ${price.toFixed(2)}</span>
+        <span class="pr-diff ${diff>0?'pos':''}">${diff>0?'+AED '+diff.toFixed(2):''}</span>
+      </div>`;
+    }).join('');
+
+    const trendDays = p.history.map((h,i)=>{
+      const [cs, cp] = Object.entries(h).sort((a,b)=>a[1]-b[1])[0];
+      return `<div class="trend-day">
+        <div class="td-date">${DAYS[i]}</div>
+        <div class="td-price">AED ${cp.toFixed(2)}</div>
+        <div class="td-store">${cs}</div>
+      </div>`;
+    }).join('');
+
+    return `<div class="result-card">
+      <div class="result-top">
+        <div>
+          <div class="result-name">${p.name}</div>
+          <div class="result-unit">${p.unit}</div>
+        </div>
+        <span class="best-pill">Best: ${bestStore}</span>
+      </div>
+      <div class="price-list">${bars}</div>
+      <div class="save-strip">
+        <span>Buy at ${bestStore} — save <strong>AED ${saving}</strong> vs ${worstStore}</span>
+        <strong>AED ${bestPrice.toFixed(2)}</strong>
+      </div>
+      <div class="trend-section">
+        <div class="trend-heading">Best price — last 3 days</div>
+        <div class="trend-days">${trendDays}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildTrendChart() {
+  const datasets = STORES.map(store=>{
+    const data = DAYS.map((_,di)=>
+      parseFloat((products.reduce((s,p)=>s+p.history[di][store],0)/products.length).toFixed(2))
+    );
+    return {
+      label: store, data,
+      borderColor: STORE_COLORS[store],
+      backgroundColor: STORE_COLORS[store],
+      tension: 0.35, pointRadius: 5, pointHoverRadius: 7,
+      borderWidth: store==='LuLu'?2.5:1.5
+    };
+  });
+
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: { labels: DAYS, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => ` ${ctx.dataset.label}: AED ${ctx.parsed.y.toFixed(2)}` }
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11, family: 'DM Sans' }, color: '#a0a09a' } },
+        y: {
+          grid: { color: 'rgba(26,26,24,0.05)' },
+          ticks: { font: { size: 11, family: 'DM Sans' }, color: '#a0a09a', callback: v => 'AED '+v }
+        }
+      }
+    }
+  });
+}
+
+buildCatRow();
+buildTrendChart();
+renderResults();
+</script>
+</body>
+</html>
